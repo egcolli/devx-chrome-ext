@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevX Admin Helper — Options</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+
+    /* Page header */
+    #page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--color-border);
+    }
+    #page-header h1 { color: var(--color-accent); }
+    #page-header p  { color: var(--color-text-subtle); font-size: var(--font-size-sm); margin-top: 2px; }
+
+    /* Nav tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 2px solid var(--color-border);
+      margin-bottom: 20px;
+    }
+    .nav-tab {
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      padding: 10px 18px;
+      font-family: var(--font-family);
+      font-size: var(--font-size-md);
+      font-weight: 500;
+      color: var(--color-text-subtle);
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+    .nav-tab:hover { color: var(--color-text); }
+    .nav-tab.active {
+      color: var(--color-accent);
+      border-bottom-color: var(--color-accent);
+    }
+
+    .nav-panel { display: none; }
+    .nav-panel.active { display: block; }
+
+    /* Filter bar */
+    #filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      align-items: flex-end;
+    }
+    #filter-bar .form-group { flex: 1; min-width: 140px; margin: 0; }
+    #filter-keyword { flex: 2; min-width: 200px; }
+
+    /* Records count */
+    #records-count {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-muted);
+      margin-bottom: 10px;
+    }
+
+    /* Export/Import section */
+    .data-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 14px 16px;
+      background: var(--color-bg-subtle);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+    }
+    .data-actions h3 { margin-right: 8px; }
+    .data-import-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      font-family: var(--font-family);
+      font-size: var(--font-size-md);
+      font-weight: 500;
+      background: var(--color-bg-muted);
+      color: var(--color-text);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .data-import-label:hover { background: var(--color-border); }
+    #import-file { display: none; }
+
+    /* Snippet manage */
+    .snippet-manage-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .snippet-manage-row:last-child { border-bottom: none; }
+    .snippet-manage-body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .snippet-manage-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    /* Edit snippet inline */
+    .snippet-edit-area {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 10px;
+      background: var(--color-bg-subtle);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border);
+    }
+    .snippet-edit-area.open { display: flex; }
+
+    /* Add snippet form */
+    #add-snippet-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px;
+      border: 1px dashed var(--color-border);
+      border-radius: var(--radius-md);
+      margin-top: 12px;
+    }
+    #add-snippet-form h3 { color: var(--color-text-subtle); }
+  </style>
+</head>
+<body>
+
+<!-- Page header -->
+<div id="page-header">
+  <div>
+    <h1>DevX Admin Helper</h1>
+    <p>Manage saved records, snippets, and data export/import.</p>
+  </div>
+</div>
+
+<!-- Navigation tabs -->
+<div class="nav-tabs">
+  <button class="nav-tab active" data-panel="records">Records</button>
+  <button class="nav-tab" data-panel="snippets">Snippets</button>
+  <button class="nav-tab" data-panel="data">Export / Import</button>
+</div>
+
+<!-- ===== RECORDS PANEL ===== -->
+<div class="nav-panel active" id="panel-records">
+
+  <!-- Filter bar -->
+  <div id="filter-bar">
+    <div class="form-group" id="filter-keyword">
+      <label for="search-input">Search</label>
+      <input type="search" id="search-input" placeholder="Title, notes, URL, tag…" />
+    </div>
+    <div class="form-group">
+      <label for="filter-system">System</label>
+      <select id="filter-system">
+        <option value="">All systems</option>
+        <option>Jira</option>
+        <option>Confluence</option>
+        <option>Bitbucket</option>
+        <option>Bamboo</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="filter-page-type">Page Type</label>
+      <select id="filter-page-type">
+        <option value="">All types</option>
+        <option>Customer Request</option>
+        <option>Admin Screen</option>
+        <option>Documentation Gap</option>
+        <option>Investigation</option>
+        <option>SOP/Runbook</option>
+        <option>Meeting Reference</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <button class="btn btn-secondary btn-sm" id="clear-filters-btn">Clear</button>
+  </div>
+
+  <div id="records-count"></div>
+  <div id="records-list"></div>
+</div>
+
+<!-- ===== SNIPPETS PANEL ===== -->
+<div class="nav-panel" id="panel-snippets">
+  <div id="snippets-manage-list"></div>
+
+  <!-- Add new snippet -->
+  <div id="add-snippet-form">
+    <h3>Add new snippet</h3>
+    <div class="form-group">
+      <label for="new-snippet-label">Label</label>
+      <input type="text" id="new-snippet-label" placeholder="e.g. Permission denied response" />
+    </div>
+    <div class="form-group">
+      <label for="new-snippet-text">Text</label>
+      <textarea id="new-snippet-text" placeholder="Snippet body…" style="min-height:100px;"></textarea>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary btn-sm" id="add-snippet-btn">Add Snippet</button>
+      <button class="btn btn-secondary btn-sm" id="clear-snippet-btn">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DATA PANEL ===== -->
+<div class="nav-panel" id="panel-data">
+  <div class="data-actions">
+    <h3>Export</h3>
+    <button class="btn btn-secondary" id="export-btn">⬇ Export all data to JSON</button>
+  </div>
+
+  <div class="data-actions">
+    <h3>Import</h3>
+    <label class="data-import-label" for="import-file">
+      ⬆ Import JSON backup
+      <input type="file" id="import-file" accept=".json,application/json" />
+    </label>
+    <span id="import-status" class="text-sm text-subtle"></span>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:8px;">Data Notes</h3>
+    <ul style="padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:var(--font-size-sm);color:var(--color-text-subtle);">
+      <li>All data is stored locally using <code>chrome.storage.local</code>.</li>
+      <li>Export produces a JSON file with <code>records</code> and <code>snippets</code> arrays.</li>
+      <li>Importing merges records by ID — existing IDs are skipped to avoid duplicates.</li>
+      <li>Snippets are replaced in full during import.</li>
+      <li>No data ever leaves your browser.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== Edit record modal ===== -->
+<div class="modal-backdrop" id="edit-modal" style="display:none;">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Edit Record</h2>
+      <button class="btn btn-ghost btn-sm" id="edit-modal-close">✕</button>
+    </div>
+
+    <input type="hidden" id="edit-record-id" />
+
+    <div class="form-group">
+      <label for="edit-title">Title</label>
+      <input type="text" id="edit-title" />
+    </div>
+    <div class="form-group">
+      <label for="edit-url">URL</label>
+      <input type="text" id="edit-url" />
+    </div>
+    <div class="form-group">
+      <label for="edit-system">System</label>
+      <select id="edit-system">
+        <option>Jira</option>
+        <option>Confluence</option>
+        <option>Bitbucket</option>
+        <option>Bamboo</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="edit-page-type">Page Type</label>
+      <select id="edit-page-type">
+        <option>Customer Request</option>
+        <option>Admin Screen</option>
+        <option>Documentation Gap</option>
+        <option>Investigation</option>
+        <option>SOP/Runbook</option>
+        <option>Meeting Reference</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="edit-tags">Tags <span class="text-muted text-xs">(comma-separated)</span></label>
+      <input type="text" id="edit-tags" placeholder="tag1, tag2" />
+    </div>
+    <div class="form-group">
+      <label for="edit-notes">Notes</label>
+      <textarea id="edit-notes" style="min-height:120px;"></textarea>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="edit-cancel-btn">Cancel</button>
+      <button class="btn btn-primary" id="edit-save-btn">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="options.js"></script>
+</body>
+</html>

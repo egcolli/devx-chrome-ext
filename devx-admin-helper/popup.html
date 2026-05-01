@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevX Admin Helper</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Popup-specific layout */
+    body {
+      width: 380px;
+      min-height: 200px;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Header bar */
+    #header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px 8px;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-bg-subtle);
+    }
+    #header-title {
+      font-size: var(--font-size-lg);
+      font-weight: 700;
+      color: var(--color-accent);
+      letter-spacing: -0.02em;
+    }
+    #header-actions { display: flex; gap: 6px; align-items: center; }
+
+    /* Main scroll container */
+    #main {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Page context block */
+    #page-context {
+      background: var(--color-bg-subtle);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    #page-title-display {
+      font-size: var(--font-size-md);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #page-url-display {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #page-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    /* Tab panel system */
+    .tab-bar {
+      display: flex;
+      border-bottom: 2px solid var(--color-border);
+      gap: 0;
+    }
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      padding: 7px 8px;
+      font-family: var(--font-family);
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      color: var(--color-text-subtle);
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+    .tab-btn:hover { color: var(--color-text); }
+    .tab-btn.active {
+      color: var(--color-accent);
+      border-bottom-color: var(--color-accent);
+    }
+
+    .tab-panel { display: none; padding-top: 10px; }
+    .tab-panel.active { display: flex; flex-direction: column; gap: 10px; }
+
+    /* Tags input area */
+    #tags-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 5px 8px;
+      background: var(--color-bg-subtle);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      cursor: text;
+      min-height: 34px;
+      align-items: center;
+    }
+    #tags-container:focus-within {
+      border-color: var(--color-border-focus);
+      box-shadow: 0 0 0 2px rgba(76,154,255,.2);
+      background: var(--color-surface);
+    }
+    #tag-input {
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: var(--font-family);
+      font-size: var(--font-size-sm);
+      color: var(--color-text);
+      flex: 1;
+      min-width: 80px;
+      padding: 1px 2px;
+    }
+
+    /* Recent items */
+    .recent-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 8px 10px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      transition: border-color .15s;
+      cursor: pointer;
+    }
+    .recent-item:hover { border-color: var(--color-border-focus); }
+    .recent-item-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .recent-item-title {
+      flex: 1;
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .recent-item-date {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-muted);
+      white-space: nowrap;
+    }
+    .recent-item-url {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .recent-item-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin-top: 1px;
+    }
+
+    /* Save feedback */
+    #save-btn-wrap { position: relative; }
+    #save-status {
+      font-size: var(--font-size-xs);
+      color: var(--color-success);
+      text-align: center;
+      height: 16px;
+      transition: opacity .3s;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header id="header">
+  <span id="header-title">DevX Admin Helper</span>
+  <div id="header-actions">
+    <button class="btn btn-ghost btn-xs" id="open-options-btn" title="Open full options page">⚙ Options</button>
+  </div>
+</header>
+
+<!-- Main content -->
+<div id="main">
+
+  <!-- Current page context -->
+  <div id="page-context">
+    <div id="page-title-display" class="truncate">Loading…</div>
+    <div id="page-url-display" class="truncate"></div>
+    <div id="page-meta">
+      <span id="detected-system-badge" class="badge badge-other">Other</span>
+    </div>
+  </div>
+
+  <!-- Tab navigation -->
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="capture">Capture</button>
+    <button class="tab-btn" data-tab="recent">Recent</button>
+    <button class="tab-btn" data-tab="snippets">Snippets</button>
+  </div>
+
+  <!-- ===== CAPTURE TAB ===== -->
+  <div class="tab-panel active" id="tab-capture">
+
+    <div class="form-group">
+      <label for="page-type-select">Page Type</label>
+      <select id="page-type-select">
+        <option value="Customer Request">Customer Request</option>
+        <option value="Admin Screen">Admin Screen</option>
+        <option value="Documentation Gap">Documentation Gap</option>
+        <option value="Investigation">Investigation</option>
+        <option value="SOP/Runbook">SOP/Runbook</option>
+        <option value="Meeting Reference">Meeting Reference</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="notes-input">Notes</label>
+      <textarea id="notes-input" placeholder="What are you working on or noting down?"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Tags <span class="text-muted text-xs">(comma or Enter to add)</span></label>
+      <div id="tags-container" onclick="document.getElementById('tag-input').focus()">
+        <input id="tag-input" type="text" placeholder="Add tag…" autocomplete="off" />
+      </div>
+    </div>
+
+    <div id="save-btn-wrap">
+      <button class="btn btn-primary btn-full" id="save-btn">Save Record</button>
+      <div id="save-status"></div>
+    </div>
+
+  </div>
+
+  <!-- ===== RECENT TAB ===== -->
+  <div class="tab-panel" id="tab-recent">
+    <div id="recent-list" class="scroll-list">
+      <div class="empty-state">No saved records yet.</div>
+    </div>
+  </div>
+
+  <!-- ===== SNIPPETS TAB ===== -->
+  <div class="tab-panel" id="tab-snippets">
+    <div id="snippets-list" class="scroll-list">
+      <div class="empty-state">Loading snippets…</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<script src="popup.js"></script>
+</body>
+</html>

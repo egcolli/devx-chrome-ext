@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "DevX Admin Helper",
+  "version": "1.0.0",
+  "description": "Personal Atlassian admin helper for capturing notes, snippets, and page context.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs",
+    "clipboardWrite"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "DevX Admin Helper"
+  },
+  "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

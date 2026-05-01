@@ -1,0 +1,32 @@
+[
+  {
+    "id": "snip-001",
+    "label": "Need more information",
+    "text": "Hi,\n\nThank you for reaching out. To help us investigate this further, could you please provide the following information?\n\n- Steps to reproduce the issue\n- Expected behaviour vs actual behaviour\n- Any relevant screenshots or error messages\n- Affected user accounts or project keys\n\nWe'll pick this up once we have the additional context. Thanks!"
+  },
+  {
+    "id": "snip-002",
+    "label": "Request completed",
+    "text": "Hi,\n\nThis has now been completed. Please let us know if you notice anything unexpected or if there is anything else we can help with.\n\nThanks!"
+  },
+  {
+    "id": "snip-003",
+    "label": "Permission / access explanation",
+    "text": "Hi,\n\nAccess to this area is managed through [Group/Role Name]. To request access, please follow our standard process:\n\n1. Raise a request via [link or process]\n2. Include your business justification\n3. Obtain manager approval\n\nOnce approved, access is typically provisioned within [timeframe]. Let us know if you have any questions."
+  },
+  {
+    "id": "snip-004",
+    "label": "Governance concern",
+    "text": "Hi,\n\nI've reviewed this request and would like to flag a governance concern before proceeding.\n\n[Describe the concern here]\n\nI'd recommend we discuss this with [stakeholder/team] before moving forward. I'll pause action on this until we've had a chance to align. Please let me know how you'd like to proceed."
+  },
+  {
+    "id": "snip-005",
+    "label": "Documentation gap identified",
+    "text": "While reviewing this request I noticed we don't currently have documented guidance covering [topic/scenario].\n\nI'll raise a documentation task to capture this. In the meantime, here is the relevant guidance based on current practice:\n\n[Insert guidance here]"
+  },
+  {
+    "id": "snip-006",
+    "label": "Follow-up needed",
+    "text": "Hi,\n\nJust following up on the below — we haven't received a response yet and want to make sure this doesn't get lost.\n\nCould you please provide an update at your earliest convenience? If the situation has changed or this is no longer needed, please let us know and we'll close the request.\n\nThanks!"
+  }
+]
