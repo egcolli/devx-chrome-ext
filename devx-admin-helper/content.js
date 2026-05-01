@@ -1,18 +1,20 @@
 /* ============================================================
    DevX Admin Helper — Content Script
    Runs on all pages at document_idle.
-   Provides optional text-insertion assistance for Atlassian
-   products. Does not modify or break normal page behavior.
+   Provides:
+     - Text insertion into focused fields (snippet paste)
+     - JQL issue count fetching (same-origin fetch to Jira REST API)
+     - Subtle field-ready indicator on Atlassian pages
+   Does not modify or break normal page behaviour.
    ============================================================ */
 
 'use strict';
 
 (function () {
-  // Guard against multiple injections (e.g. SPA navigations)
   if (window.__devxAdminHelperLoaded) return;
   window.__devxAdminHelperLoaded = true;
 
-  // ---- Detect Atlassian product from URL ----
+  // ---- Detect system from URL ----
   function detectSystem(url) {
     if (/jira|\/browse\/|\/issues\/|\/plugins\/servlet\/project-config/.test(url)) return 'Jira';
     if (/confluence|\/display\/|\/wiki\/|\/pages\/viewpage\.action/.test(url)) return 'Confluence';
@@ -23,12 +25,10 @@
 
   const system = detectSystem(window.location.href);
 
-  // ---- Helper: find the best focused / active editable field ----
-  // Supports <input>, <textarea>, and contenteditable elements.
+  // ---- Find the active editable field ----
   function getActiveField() {
     const el = document.activeElement;
     if (!el) return null;
-
     const tag = el.tagName.toLowerCase();
     if (tag === 'input' && ['text', 'search', 'email', 'url', ''].includes(el.type || ''))
       return { el, type: 'input' };
@@ -36,30 +36,23 @@
       return { el, type: 'textarea' };
     if (el.isContentEditable)
       return { el, type: 'contenteditable' };
-
     return null;
   }
 
   // ---- Insert text at cursor position ----
   function insertTextIntoField(field, text) {
     if (!field) return false;
-
     try {
       if (field.type === 'input' || field.type === 'textarea') {
         const el    = field.el;
         const start = el.selectionStart ?? el.value.length;
         const end   = el.selectionEnd   ?? el.value.length;
-        const before = el.value.slice(0, start);
-        const after  = el.value.slice(end);
-        el.value = before + text + after;
+        el.value = el.value.slice(0, start) + text + el.value.slice(end);
         el.selectionStart = el.selectionEnd = start + text.length;
-
-        // Trigger React/Vue/Angular synthetic change events
         el.dispatchEvent(new Event('input',  { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
         return true;
       }
-
       if (field.type === 'contenteditable') {
         field.el.focus();
         const sel = window.getSelection();
@@ -71,7 +64,6 @@
           sel.removeAllRanges();
           sel.addRange(range);
         } else {
-          // Fallback: append to content
           field.el.textContent += text;
         }
         field.el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -83,26 +75,43 @@
     return false;
   }
 
+  // ---- JQL issue count fetch ----
+  // Fetches against the current page's origin, so only works on Jira pages.
+  // maxResults=0 means we only get the total count, no issue data transferred.
+  async function fetchIssueCount(jql) {
+    const url = `/rest/api/2/search?jql=${encodeURIComponent(jql)}&maxResults=0&fields=total`;
+    const res  = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error(`Jira API returned ${res.status}`);
+    const data = await res.json();
+    return typeof data.total === 'number' ? data.total : null;
+  }
+
   // ---- Message listener ----
-  // The popup sends { type: 'INSERT_TEXT', text: '...' } after copying a snippet.
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message?.type !== 'INSERT_TEXT') return;
+    if (!message?.type) return;
 
-    const text  = message.text;
-    const field = getActiveField();
-
-    if (field) {
-      const ok = insertTextIntoField(field, text);
-      sendResponse({ success: ok, reason: ok ? null : 'insertion failed' });
-    } else {
-      sendResponse({ success: false, reason: 'no active editable field' });
+    // Snippet insertion
+    if (message.type === 'INSERT_TEXT') {
+      const field = getActiveField();
+      if (field) {
+        const ok = insertTextIntoField(field, message.text);
+        sendResponse({ success: ok, reason: ok ? null : 'insertion failed' });
+      } else {
+        sendResponse({ success: false, reason: 'no active editable field' });
+      }
+      return true;
     }
 
-    return true; // keep channel open for async sendResponse
+    // JQL issue count — only sensible on Jira pages
+    if (message.type === 'GET_ISSUE_COUNT') {
+      fetchIssueCount(message.jql)
+        .then(total  => sendResponse({ total }))
+        .catch(err   => sendResponse({ error: err.message }));
+      return true; // keep channel open for async response
+    }
   });
 
-  // ---- Atlassian-specific: highlight editable fields on hover ----
-  // This is purely cosmetic/optional and only activates on Atlassian products.
+  // ---- Atlassian: field-ready focus indicator ----
   if (system === 'Jira' || system === 'Confluence') {
     let tooltip = null;
 
@@ -118,26 +127,19 @@
     document.addEventListener('focusin', e => {
       const el = getEditableTarget(e);
       if (!el) return;
-
-      // Show a subtle indicator that the field can receive snippet text
       if (!tooltip) {
         tooltip = document.createElement('div');
         tooltip.style.cssText = [
-          'position:fixed',
-          'z-index:2147483647',
-          'background:rgba(0,82,204,0.85)',
-          'color:#fff',
+          'position:fixed', 'z-index:2147483647',
+          'background:rgba(0,82,204,0.85)', 'color:#fff',
           'font:11px/1.4 -apple-system,sans-serif',
-          'padding:3px 8px',
-          'border-radius:4px',
-          'pointer-events:none',
-          'transition:opacity .2s',
+          'padding:3px 8px', 'border-radius:4px',
+          'pointer-events:none', 'transition:opacity .2s',
           'white-space:nowrap',
         ].join(';');
         tooltip.textContent = 'DevX: field ready for snippet insertion';
         document.body.appendChild(tooltip);
       }
-
       const rect = el.getBoundingClientRect();
       tooltip.style.top  = Math.max(0, rect.top - 26) + 'px';
       tooltip.style.left = rect.left + 'px';

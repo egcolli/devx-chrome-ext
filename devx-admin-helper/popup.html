@@ -6,7 +6,6 @@
   <title>DevX Admin Helper</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
-    /* Popup-specific layout */
     body {
       width: 380px;
       min-height: 200px;
@@ -14,7 +13,7 @@
       overflow-x: hidden;
     }
 
-    /* Header bar */
+    /* Header */
     #header {
       display: flex;
       align-items: center;
@@ -31,7 +30,7 @@
     }
     #header-actions { display: flex; gap: 6px; align-items: center; }
 
-    /* Main scroll container */
+    /* Main */
     #main {
       padding: 12px 14px;
       display: flex;
@@ -39,7 +38,7 @@
       gap: 10px;
     }
 
-    /* Page context block */
+    /* Page context */
     #page-context {
       background: var(--color-bg-subtle);
       border: 1px solid var(--color-border);
@@ -63,18 +62,12 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    #page-meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 2px;
-    }
+    #page-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
 
-    /* Tab panel system */
+    /* Tab bar */
     .tab-bar {
       display: flex;
       border-bottom: 2px solid var(--color-border);
-      gap: 0;
     }
     .tab-btn {
       flex: 1;
@@ -82,7 +75,7 @@
       border: none;
       border-bottom: 2px solid transparent;
       margin-bottom: -2px;
-      padding: 7px 8px;
+      padding: 7px 6px;
       font-family: var(--font-family);
       font-size: var(--font-size-sm);
       font-weight: 500;
@@ -91,15 +84,12 @@
       transition: color .15s, border-color .15s;
     }
     .tab-btn:hover { color: var(--color-text); }
-    .tab-btn.active {
-      color: var(--color-accent);
-      border-bottom-color: var(--color-accent);
-    }
+    .tab-btn.active { color: var(--color-accent); border-bottom-color: var(--color-accent); }
 
     .tab-panel { display: none; padding-top: 10px; }
     .tab-panel.active { display: flex; flex-direction: column; gap: 10px; }
 
-    /* Tags input area */
+    /* Tags input */
     #tags-container {
       display: flex;
       flex-wrap: wrap;
@@ -137,15 +127,11 @@
       padding: 8px 10px;
       border: 1px solid var(--color-border);
       border-radius: var(--radius-md);
-      transition: border-color .15s;
       cursor: pointer;
+      transition: border-color .15s;
     }
     .recent-item:hover { border-color: var(--color-border-focus); }
-    .recent-item-header {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
+    .recent-item-header { display: flex; align-items: center; gap: 6px; }
     .recent-item-title {
       flex: 1;
       font-size: var(--font-size-sm);
@@ -154,39 +140,28 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .recent-item-date {
-      font-size: var(--font-size-xs);
-      color: var(--color-text-muted);
-      white-space: nowrap;
-    }
-    .recent-item-url {
-      font-size: var(--font-size-xs);
-      color: var(--color-text-muted);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .recent-item-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 3px;
-      margin-top: 1px;
-    }
+    .recent-item-date { font-size: var(--font-size-xs); color: var(--color-text-muted); white-space: nowrap; }
+    .recent-item-url { font-size: var(--font-size-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .recent-item-tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 1px; }
 
     /* Save feedback */
-    #save-btn-wrap { position: relative; }
     #save-status {
       font-size: var(--font-size-xs);
       color: var(--color-success);
       text-align: center;
       height: 16px;
-      transition: opacity .3s;
+    }
+
+    /* JQL tab */
+    #jql-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 2px;
     }
   </style>
 </head>
 <body>
 
-<!-- Header -->
 <header id="header">
   <span id="header-title">DevX Admin Helper</span>
   <div id="header-actions">
@@ -194,7 +169,6 @@
   </div>
 </header>
 
-<!-- Main content -->
 <div id="main">
 
   <!-- Current page context -->
@@ -206,10 +180,11 @@
     </div>
   </div>
 
-  <!-- Tab navigation -->
+  <!-- Tabs: Capture | Recent | JQL | Snippets -->
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="capture">Capture</button>
     <button class="tab-btn" data-tab="recent">Recent</button>
+    <button class="tab-btn" data-tab="jql">JQL</button>
     <button class="tab-btn" data-tab="snippets">Snippets</button>
   </div>
 
@@ -241,10 +216,22 @@
       </div>
     </div>
 
-    <div id="save-btn-wrap">
-      <button class="btn btn-primary btn-full" id="save-btn">Save Record</button>
-      <div id="save-status"></div>
+    <!-- Screenshot opt-in -->
+    <div class="screenshot-wrap" id="screenshot-wrap">
+      <div class="screenshot-preview-row">
+        <img id="screenshot-thumb" class="screenshot-thumb" alt="Page screenshot" style="display:none;" />
+        <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+          <label class="screenshot-check-label">
+            <input type="checkbox" id="screenshot-checkbox" />
+            Attach screenshot
+          </label>
+          <span class="screenshot-status" id="screenshot-status">Capturing…</span>
+        </div>
+      </div>
     </div>
+
+    <button class="btn btn-primary btn-full" id="save-btn">Save Record</button>
+    <div id="save-status"></div>
 
   </div>
 
@@ -253,6 +240,14 @@
     <div id="recent-list" class="scroll-list">
       <div class="empty-state">No saved records yet.</div>
     </div>
+  </div>
+
+  <!-- ===== JQL TAB ===== -->
+  <div class="tab-panel" id="tab-jql">
+    <div id="jql-actions">
+      <button class="btn btn-ghost btn-xs" id="manage-jql-btn">Manage queries</button>
+    </div>
+    <div id="jql-list" class="scroll-list"></div>
   </div>
 
   <!-- ===== SNIPPETS TAB ===== -->
@@ -264,7 +259,6 @@
 
 </div>
 
-<!-- Toast notification -->
 <div class="toast" id="toast"></div>
 
 <script src="popup.js"></script>

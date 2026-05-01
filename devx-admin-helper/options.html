@@ -12,7 +12,6 @@
       padding: 24px 20px 60px;
     }
 
-    /* Page header */
     #page-header {
       display: flex;
       align-items: center;
@@ -27,16 +26,16 @@
     /* Nav tabs */
     .nav-tabs {
       display: flex;
-      gap: 0;
       border-bottom: 2px solid var(--color-border);
       margin-bottom: 20px;
+      flex-wrap: wrap;
     }
     .nav-tab {
       background: none;
       border: none;
       border-bottom: 3px solid transparent;
       margin-bottom: -2px;
-      padding: 10px 18px;
+      padding: 10px 16px;
       font-family: var(--font-family);
       font-size: var(--font-size-md);
       font-weight: 500;
@@ -45,15 +44,12 @@
       transition: color .15s, border-color .15s;
     }
     .nav-tab:hover { color: var(--color-text); }
-    .nav-tab.active {
-      color: var(--color-accent);
-      border-bottom-color: var(--color-accent);
-    }
+    .nav-tab.active { color: var(--color-accent); border-bottom-color: var(--color-accent); }
 
     .nav-panel { display: none; }
     .nav-panel.active { display: block; }
 
-    /* Filter bar */
+    /* Records filter bar */
     #filter-bar {
       display: flex;
       gap: 8px;
@@ -63,25 +59,19 @@
     }
     #filter-bar .form-group { flex: 1; min-width: 140px; margin: 0; }
     #filter-keyword { flex: 2; min-width: 200px; }
+    #records-count { font-size: var(--font-size-sm); color: var(--color-text-muted); margin-bottom: 10px; }
 
-    /* Records count */
-    #records-count {
-      font-size: var(--font-size-sm);
-      color: var(--color-text-muted);
-      margin-bottom: 10px;
-    }
-
-    /* Export/Import section */
+    /* Export / Import */
     .data-actions {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       align-items: center;
-      margin-bottom: 20px;
       padding: 14px 16px;
       background: var(--color-bg-subtle);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-md);
+      margin-bottom: 16px;
     }
     .data-actions h3 { margin-right: 8px; }
     .data-import-label {
@@ -102,7 +92,7 @@
     .data-import-label:hover { background: var(--color-border); }
     #import-file { display: none; }
 
-    /* Snippet manage */
+    /* Snippet management */
     .snippet-manage-row {
       display: flex;
       align-items: flex-start;
@@ -113,8 +103,6 @@
     .snippet-manage-row:last-child { border-bottom: none; }
     .snippet-manage-body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
     .snippet-manage-actions { display: flex; gap: 6px; flex-shrink: 0; }
-
-    /* Edit snippet inline */
     .snippet-edit-area {
       display: none;
       flex-direction: column;
@@ -126,8 +114,6 @@
       border: 1px solid var(--color-border);
     }
     .snippet-edit-area.open { display: flex; }
-
-    /* Add snippet form */
     #add-snippet-form {
       display: flex;
       flex-direction: column;
@@ -137,30 +123,58 @@
       border-radius: var(--radius-md);
       margin-top: 12px;
     }
-    #add-snippet-form h3 { color: var(--color-text-subtle); }
+
+    /* JQL management */
+    #add-jql-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px;
+      border: 1px dashed var(--color-border);
+      border-radius: var(--radius-md);
+      margin-top: 12px;
+    }
+    .jql-hint {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-muted);
+      padding: 8px 10px;
+      background: var(--color-bg-subtle);
+      border-radius: var(--radius-sm);
+      border-left: 3px solid var(--color-accent);
+      margin-bottom: 12px;
+    }
+
+    /* Journal */
+    #journal-range {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    #journal-range .form-group { margin: 0; }
   </style>
 </head>
 <body>
 
-<!-- Page header -->
 <div id="page-header">
   <div>
     <h1>DevX Admin Helper</h1>
-    <p>Manage saved records, snippets, and data export/import.</p>
+    <p>Manage saved records, snippets, JQL queries, journal, and data backup.</p>
   </div>
 </div>
 
-<!-- Navigation tabs -->
+<!-- Nav tabs -->
 <div class="nav-tabs">
   <button class="nav-tab active" data-panel="records">Records</button>
   <button class="nav-tab" data-panel="snippets">Snippets</button>
+  <button class="nav-tab" data-panel="jql">JQL Queries</button>
+  <button class="nav-tab" data-panel="journal">Journal</button>
   <button class="nav-tab" data-panel="data">Export / Import</button>
 </div>
 
 <!-- ===== RECORDS PANEL ===== -->
 <div class="nav-panel active" id="panel-records">
-
-  <!-- Filter bar -->
   <div id="filter-bar">
     <div class="form-group" id="filter-keyword">
       <label for="search-input">Search</label>
@@ -170,29 +184,21 @@
       <label for="filter-system">System</label>
       <select id="filter-system">
         <option value="">All systems</option>
-        <option>Jira</option>
-        <option>Confluence</option>
-        <option>Bitbucket</option>
-        <option>Bamboo</option>
-        <option>Other</option>
+        <option>Jira</option><option>Confluence</option>
+        <option>Bitbucket</option><option>Bamboo</option><option>Other</option>
       </select>
     </div>
     <div class="form-group">
       <label for="filter-page-type">Page Type</label>
       <select id="filter-page-type">
         <option value="">All types</option>
-        <option>Customer Request</option>
-        <option>Admin Screen</option>
-        <option>Documentation Gap</option>
-        <option>Investigation</option>
-        <option>SOP/Runbook</option>
-        <option>Meeting Reference</option>
-        <option>Other</option>
+        <option>Customer Request</option><option>Admin Screen</option>
+        <option>Documentation Gap</option><option>Investigation</option>
+        <option>SOP/Runbook</option><option>Meeting Reference</option><option>Other</option>
       </select>
     </div>
     <button class="btn btn-secondary btn-sm" id="clear-filters-btn">Clear</button>
   </div>
-
   <div id="records-count"></div>
   <div id="records-list"></div>
 </div>
@@ -200,8 +206,6 @@
 <!-- ===== SNIPPETS PANEL ===== -->
 <div class="nav-panel" id="panel-snippets">
   <div id="snippets-manage-list"></div>
-
-  <!-- Add new snippet -->
   <div id="add-snippet-form">
     <h3>Add new snippet</h3>
     <div class="form-group">
@@ -219,13 +223,53 @@
   </div>
 </div>
 
+<!-- ===== JQL QUERIES PANEL ===== -->
+<div class="nav-panel" id="panel-jql">
+  <div class="jql-hint">
+    Live issue counts appear in the popup's <strong>JQL tab</strong> when you're on a Jira page.
+    Queries use JQL syntax and run against your current Jira session — no API keys needed.
+  </div>
+  <div id="jql-manage-list"></div>
+  <div id="add-jql-form">
+    <h3>Add new query</h3>
+    <div class="form-group">
+      <label for="new-jql-name">Name</label>
+      <input type="text" id="new-jql-name" placeholder="e.g. My open P1s" />
+    </div>
+    <div class="form-group">
+      <label for="new-jql-query">JQL</label>
+      <textarea id="new-jql-query" placeholder='e.g. assignee = currentUser() AND status != Done AND priority = Highest' style="min-height:70px;font-family:monospace;font-size:12px;"></textarea>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary btn-sm" id="add-jql-btn">Add Query</button>
+      <button class="btn btn-secondary btn-sm" id="clear-jql-btn">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== JOURNAL PANEL ===== -->
+<div class="nav-panel" id="panel-journal">
+  <div id="journal-range">
+    <div class="form-group">
+      <label for="journal-days-select">Show last</label>
+      <select id="journal-days-select">
+        <option value="7">7 days</option>
+        <option value="14">14 days</option>
+        <option value="30" selected>30 days</option>
+        <option value="90">90 days</option>
+        <option value="0">All time</option>
+      </select>
+    </div>
+  </div>
+  <div id="journal-list"></div>
+</div>
+
 <!-- ===== DATA PANEL ===== -->
 <div class="nav-panel" id="panel-data">
   <div class="data-actions">
     <h3>Export</h3>
     <button class="btn btn-secondary" id="export-btn">⬇ Export all data to JSON</button>
   </div>
-
   <div class="data-actions">
     <h3>Import</h3>
     <label class="data-import-label" for="import-file">
@@ -234,14 +278,14 @@
     </label>
     <span id="import-status" class="text-sm text-subtle"></span>
   </div>
-
   <div class="card">
     <h3 style="margin-bottom:8px;">Data Notes</h3>
     <ul style="padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:var(--font-size-sm);color:var(--color-text-subtle);">
-      <li>All data is stored locally using <code>chrome.storage.local</code>.</li>
-      <li>Export produces a JSON file with <code>records</code> and <code>snippets</code> arrays.</li>
+      <li>All data is stored locally using <code>chrome.storage.local</code> (10 MB limit).</li>
+      <li>Screenshot attachments are stored as compressed JPEG thumbnails (~30–80 KB each).</li>
+      <li>Export produces a JSON file with <code>records</code>, <code>snippets</code>, <code>jqlQueries</code>, and <code>journalNotes</code>.</li>
       <li>Importing merges records by ID — existing IDs are skipped to avoid duplicates.</li>
-      <li>Snippets are replaced in full during import.</li>
+      <li>Snippets and JQL queries are replaced in full during import.</li>
       <li>No data ever leaves your browser.</li>
     </ul>
   </div>
@@ -254,9 +298,7 @@
       <h2>Edit Record</h2>
       <button class="btn btn-ghost btn-sm" id="edit-modal-close">✕</button>
     </div>
-
     <input type="hidden" id="edit-record-id" />
-
     <div class="form-group">
       <label for="edit-title">Title</label>
       <input type="text" id="edit-title" />
@@ -268,23 +310,16 @@
     <div class="form-group">
       <label for="edit-system">System</label>
       <select id="edit-system">
-        <option>Jira</option>
-        <option>Confluence</option>
-        <option>Bitbucket</option>
-        <option>Bamboo</option>
-        <option>Other</option>
+        <option>Jira</option><option>Confluence</option>
+        <option>Bitbucket</option><option>Bamboo</option><option>Other</option>
       </select>
     </div>
     <div class="form-group">
       <label for="edit-page-type">Page Type</label>
       <select id="edit-page-type">
-        <option>Customer Request</option>
-        <option>Admin Screen</option>
-        <option>Documentation Gap</option>
-        <option>Investigation</option>
-        <option>SOP/Runbook</option>
-        <option>Meeting Reference</option>
-        <option>Other</option>
+        <option>Customer Request</option><option>Admin Screen</option>
+        <option>Documentation Gap</option><option>Investigation</option>
+        <option>SOP/Runbook</option><option>Meeting Reference</option><option>Other</option>
       </select>
     </div>
     <div class="form-group">
@@ -295,7 +330,6 @@
       <label for="edit-notes">Notes</label>
       <textarea id="edit-notes" style="min-height:120px;"></textarea>
     </div>
-
     <div class="modal-footer">
       <button class="btn btn-secondary" id="edit-cancel-btn">Cancel</button>
       <button class="btn btn-primary" id="edit-save-btn">Save Changes</button>
@@ -303,7 +337,13 @@
   </div>
 </div>
 
-<!-- Toast -->
+<!-- Screenshot lightbox -->
+<div class="modal-backdrop" id="lightbox" style="display:none;" onclick="document.getElementById('lightbox').style.display='none'">
+  <div style="max-width:90vw;max-height:90vh;">
+    <img id="lightbox-img" style="max-width:100%;max-height:90vh;border-radius:8px;" alt="Screenshot" />
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="options.js"></script>

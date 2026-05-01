@@ -461,3 +461,253 @@ select {
 .pt-sop-runbook       { background: #006644; }
 .pt-meeting-reference { background: #00b8d9; }
 .pt-other             { background: #97a0af; }
+
+/* ============================================================
+   Screenshot attachment styles
+   ============================================================ */
+
+.screenshot-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.screenshot-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.screenshot-thumb {
+  width: 80px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+  background: var(--color-bg-muted);
+}
+.screenshot-thumb-lg {
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+}
+.screenshot-check-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-subtle);
+  cursor: pointer;
+}
+.screenshot-check-label input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+.screenshot-status {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* In record cards (options page) */
+.record-screenshot-thumb {
+  width: 100%;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  margin-top: 6px;
+  cursor: pointer;
+  display: block;
+}
+
+/* ============================================================
+   JQL Dashboard styles
+   ============================================================ */
+
+.jql-not-on-jira {
+  text-align: center;
+  padding: 20px 12px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.jql-not-on-jira strong {
+  display: block;
+  font-size: var(--font-size-md);
+  margin-bottom: 4px;
+  color: var(--color-text-subtle);
+}
+
+.jql-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: border-color .15s;
+}
+.jql-item:hover { border-color: var(--color-border-focus); }
+.jql-item + .jql-item { margin-top: 6px; }
+
+.jql-item-body { flex: 1; min-width: 0; }
+.jql-item-name {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jql-item-query {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-family: 'Courier New', monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jql-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  background: var(--color-bg-muted);
+  color: var(--color-text);
+  flex-shrink: 0;
+}
+.jql-count.loading {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+.jql-count.error {
+  font-size: var(--font-size-xs);
+  color: var(--color-danger);
+  font-weight: 400;
+}
+.jql-count.has-results {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+.jql-count.zero {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+/* JQL manage (options) */
+.jql-manage-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.jql-manage-row:last-child { border-bottom: none; }
+.jql-manage-body { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.jql-manage-name  { font-size: var(--font-size-sm); font-weight: 600; }
+.jql-manage-query {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-family: 'Courier New', monospace;
+  word-break: break-all;
+}
+.jql-manage-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+.jql-edit-area {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+}
+.jql-edit-area.open { display: flex; }
+
+/* ============================================================
+   Session Journal styles
+   ============================================================ */
+
+.journal-day {
+  margin-bottom: 20px;
+}
+.journal-day-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--color-border);
+}
+.journal-day-date {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-accent);
+}
+.journal-day-count {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  padding: 2px 7px;
+  background: var(--color-bg-muted);
+  border-radius: 10px;
+}
+
+.journal-note-wrap {
+  margin-bottom: 10px;
+}
+.journal-note-wrap textarea {
+  min-height: 64px;
+  font-size: var(--font-size-sm);
+}
+.journal-note-saved {
+  font-size: var(--font-size-xs);
+  color: var(--color-success);
+  height: 14px;
+  margin-top: 2px;
+  transition: opacity .3s;
+}
+
+.journal-record {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.journal-record:last-child { border-bottom: none; }
+.journal-record-dot {
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+.journal-record-body { flex: 1; min-width: 0; }
+.journal-record-title {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.journal-record-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  flex-wrap: wrap;
+}
+.journal-record-time {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}

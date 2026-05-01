@@ -20,16 +20,15 @@ function detectSystem(url) {
 }
 
 function systemBadgeClass(system) {
-  return 'badge-' + system.toLowerCase();
+  return 'badge-' + (system || 'other').toLowerCase();
 }
 
 function pageTypeSlug(pt) {
-  return pt.toLowerCase().replace(/[\s/]+/g, '-');
+  return (pt || '').toLowerCase().replace(/[\s/]+/g, '-');
 }
 
 function formatRelativeDate(iso) {
-  const now = Date.now();
-  const diff = now - new Date(iso).getTime();
+  const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60000);
   if (mins < 1)  return 'just now';
   if (mins < 60) return `${mins}m ago`;
@@ -40,10 +39,17 @@ function formatRelativeDate(iso) {
   return new Date(iso).toLocaleDateString();
 }
 
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 // ---- Toast -----------------------------------------------------------
 
 let toastTimer = null;
-
 function showToast(msg, duration = 2000) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -63,9 +69,7 @@ function loadRecords() {
 }
 
 function saveRecords(records) {
-  return new Promise(resolve => {
-    chrome.storage.local.set({ records }, resolve);
-  });
+  return new Promise(resolve => chrome.storage.local.set({ records }, resolve));
 }
 
 function loadSnippets() {
@@ -74,15 +78,19 @@ function loadSnippets() {
       if (Array.isArray(data.snippets) && data.snippets.length > 0) {
         resolve(data.snippets);
       } else {
-        // Load defaults from bundled snippets.json then persist
         fetch(chrome.runtime.getURL('data/snippets.json'))
           .then(r => r.json())
-          .then(defaults => {
-            chrome.storage.local.set({ snippets: defaults });
-            resolve(defaults);
-          })
+          .then(defaults => { chrome.storage.local.set({ snippets: defaults }); resolve(defaults); })
           .catch(() => resolve([]));
       }
+    });
+  });
+}
+
+function loadJqlQueries() {
+  return new Promise(resolve => {
+    chrome.storage.local.get('jqlQueries', data => {
+      resolve(Array.isArray(data.jqlQueries) ? data.jqlQueries : []);
     });
   });
 }
@@ -97,10 +105,9 @@ function initTabs() {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById('tab-' + target).classList.add('active');
-
-      // Lazy-load content on switch
       if (target === 'recent')   renderRecentTab();
       if (target === 'snippets') renderSnippetsTab();
+      if (target === 'jql')      renderJqlTab();
     });
   });
 }
@@ -111,10 +118,8 @@ const activeTags = new Set();
 
 function renderTagPills() {
   const container = document.getElementById('tags-container');
-  // Remove existing pills (keep the input)
   container.querySelectorAll('.tag-pill').forEach(p => p.remove());
   const input = document.getElementById('tag-input');
-
   activeTags.forEach(tag => {
     const pill = document.createElement('span');
     pill.className = 'tag-pill';
@@ -141,42 +146,71 @@ function initTagsInput() {
       e.preventDefault();
       addTag(input.value);
     } else if (e.key === 'Backspace' && input.value === '' && activeTags.size > 0) {
-      const last = [...activeTags].pop();
-      activeTags.delete(last);
+      activeTags.delete([...activeTags].pop());
       renderTagPills();
     }
   });
-  input.addEventListener('blur', () => {
-    if (input.value.trim()) addTag(input.value);
+  input.addEventListener('blur', () => { if (input.value.trim()) addTag(input.value); });
+}
+
+// ---- Screenshot capture ----------------------------------------------
+
+let pendingScreenshot = null; // base64 JPEG data URL
+
+function resizeImageToJpeg(dataUrl, maxWidth = 380, quality = 0.6) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const scale  = Math.min(1, maxWidth / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width  = Math.round(img.width  * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
   });
 }
 
-// ---- Escape HTML helper ----------------------------------------------
+async function captureScreenshot() {
+  const statusEl   = document.getElementById('screenshot-status');
+  const thumbEl    = document.getElementById('screenshot-thumb');
+  const checkboxEl = document.getElementById('screenshot-checkbox');
 
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  try {
+    const dataUrl  = await chrome.tabs.captureVisibleTab(null, { format: 'jpeg', quality: 70 });
+    const resized  = await resizeImageToJpeg(dataUrl, 380, 0.65);
+    pendingScreenshot = resized;
+
+    thumbEl.src          = resized;
+    thumbEl.style.display = 'block';
+    statusEl.textContent  = 'Ready — check box to attach';
+    checkboxEl.disabled   = false;
+  } catch (err) {
+    console.warn('[DevX] Screenshot capture failed:', err);
+    statusEl.textContent  = 'Capture unavailable';
+    checkboxEl.disabled   = true;
+    thumbEl.style.display = 'none';
+  }
 }
 
 // ---- Current tab state -----------------------------------------------
 
-let currentTab = null;
-let detectedSystem = 'Other';
+let currentTab      = null;
+let detectedSystem  = 'Other';
 
 async function loadCurrentTab() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab) return;
-    currentTab = tab;
+    currentTab     = tab;
     detectedSystem = detectSystem(tab.url);
 
     document.getElementById('page-title-display').textContent = tab.title || '(no title)';
-    document.getElementById('page-url-display').textContent   = tab.url  || '';
+    document.getElementById('page-url-display').textContent   = tab.url   || '';
 
-    const badge = document.getElementById('detected-system-badge');
+    const badge   = document.getElementById('detected-system-badge');
     badge.textContent = detectedSystem;
     badge.className   = 'badge ' + systemBadgeClass(detectedSystem);
   } catch (err) {
@@ -189,12 +223,12 @@ async function loadCurrentTab() {
 async function handleSave() {
   const notes    = document.getElementById('notes-input').value.trim();
   const pageType = document.getElementById('page-type-select').value;
+  const includeScreenshot = document.getElementById('screenshot-checkbox').checked;
 
-  // Flush any pending typed tag
   const rawTag = document.getElementById('tag-input').value.trim();
   if (rawTag) addTag(rawTag);
 
-  const now = new Date().toISOString();
+  const now    = new Date().toISOString();
   const record = {
     id:             generateId(),
     createdAt:      now,
@@ -205,30 +239,27 @@ async function handleSave() {
     pageType,
     tags:           [...activeTags],
     notes,
+    screenshot:     (includeScreenshot && pendingScreenshot) ? pendingScreenshot : null,
   };
 
   try {
     const records = await loadRecords();
-    records.unshift(record); // newest first
+    records.unshift(record);
     await saveRecords(records);
 
-    // Reset form
     document.getElementById('notes-input').value = '';
+    document.getElementById('screenshot-checkbox').checked = false;
     activeTags.clear();
     renderTagPills();
 
     showToast('Record saved!');
-    showSaveStatus();
+    const statusEl = document.getElementById('save-status');
+    statusEl.textContent = '✓ Saved successfully';
+    setTimeout(() => { statusEl.textContent = ''; }, 3000);
   } catch (err) {
     console.error('[DevX] Save failed:', err);
     showToast('Save failed. Check console.');
   }
-}
-
-function showSaveStatus() {
-  const el = document.getElementById('save-status');
-  el.textContent = '✓ Saved successfully';
-  setTimeout(() => { el.textContent = ''; }, 3000);
 }
 
 // ---- Recent tab ------------------------------------------------------
@@ -242,16 +273,17 @@ async function renderRecentTab() {
     return;
   }
 
-  const recent = records.slice(0, 10);
   container.innerHTML = '';
-
-  recent.forEach(r => {
+  records.slice(0, 10).forEach(r => {
     const item = document.createElement('div');
     item.className = 'recent-item';
     item.title = r.url;
 
-    const tagsHtml = r.tags && r.tags.length
+    const tagsHtml = r.tags?.length
       ? `<div class="recent-item-tags">${r.tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>`
+      : '';
+    const screenshotHtml = r.screenshot
+      ? `<img src="${r.screenshot}" class="screenshot-thumb" alt="screenshot" style="margin-top:4px;" />`
       : '';
 
     item.innerHTML = `
@@ -263,14 +295,80 @@ async function renderRecentTab() {
       <div class="recent-item-url">${escapeHtml(r.url)}</div>
       ${tagsHtml}
       ${r.notes ? `<div class="text-sm text-subtle mt-1" style="white-space:pre-wrap;overflow:hidden;max-height:3.6em;">${escapeHtml(r.notes)}</div>` : ''}
+      ${screenshotHtml}
     `;
-
-    // Click item to open its URL
-    item.addEventListener('click', () => {
-      if (r.url) chrome.tabs.create({ url: r.url });
-    });
-
+    item.addEventListener('click', () => { if (r.url) chrome.tabs.create({ url: r.url }); });
     container.appendChild(item);
+  });
+}
+
+// ---- JQL tab ---------------------------------------------------------
+
+async function renderJqlTab() {
+  const container = document.getElementById('jql-list');
+
+  if (detectedSystem !== 'Jira') {
+    container.innerHTML = `
+      <div class="jql-not-on-jira">
+        <strong>Not on a Jira page</strong>
+        Navigate to your Jira instance to see live issue counts.
+      </div>`;
+    return;
+  }
+
+  const queries = await loadJqlQueries();
+
+  if (queries.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        No JQL queries saved.<br>
+        <button class="btn btn-secondary btn-sm mt-2" id="jql-empty-manage">Add queries in Options</button>
+      </div>`;
+    container.querySelector('#jql-empty-manage')
+      ?.addEventListener('click', () => chrome.runtime.openOptionsPage());
+    return;
+  }
+
+  container.innerHTML = '';
+
+  queries.forEach(q => {
+    const item = document.createElement('div');
+    item.className = 'jql-item';
+    item.innerHTML = `
+      <div class="jql-item-body">
+        <div class="jql-item-name">${escapeHtml(q.name)}</div>
+        <div class="jql-item-query">${escapeHtml(q.jql)}</div>
+      </div>
+      <div class="jql-count loading" id="jql-count-${q.id}">…</div>
+    `;
+    container.appendChild(item);
+
+    // Fetch count asynchronously via content script (same-origin Jira fetch)
+    if (currentTab?.id) {
+      chrome.tabs.sendMessage(
+        currentTab.id,
+        { type: 'GET_ISSUE_COUNT', jql: q.jql },
+        response => {
+          const countEl = document.getElementById(`jql-count-${q.id}`);
+          if (!countEl) return;
+
+          if (chrome.runtime.lastError || !response) {
+            countEl.textContent = 'err';
+            countEl.className   = 'jql-count error';
+            return;
+          }
+          if (response.error) {
+            countEl.textContent = 'err';
+            countEl.className   = 'jql-count error';
+            countEl.title       = response.error;
+            return;
+          }
+          const n = response.total ?? '?';
+          countEl.textContent = n;
+          countEl.className   = 'jql-count ' + (n === 0 ? 'zero' : 'has-results');
+        }
+      );
+    }
   });
 }
 
@@ -286,7 +384,6 @@ async function renderSnippetsTab() {
   }
 
   container.innerHTML = '';
-
   snippets.forEach(s => {
     const row = document.createElement('div');
     row.className = 'snippet-row';
@@ -297,32 +394,33 @@ async function renderSnippetsTab() {
       </div>
       <button class="btn btn-secondary btn-xs copy-snippet-btn" title="Copy to clipboard">Copy</button>
     `;
-
     row.querySelector('.copy-snippet-btn').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(s.text);
         showToast('Snippet copied!');
-
-        // Optionally instruct content script to insert into focused field
+        // Attempt insertion into focused field on the active page
         try {
-          const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-          if (tab?.id) {
-            chrome.tabs.sendMessage(tab.id, { type: 'INSERT_TEXT', text: s.text });
+          if (currentTab?.id) {
+            chrome.tabs.sendMessage(currentTab.id, { type: 'INSERT_TEXT', text: s.text });
           }
-        } catch (_) { /* content script may not be available */ }
+        } catch (_) { /* content script may not be ready */ }
       } catch (err) {
         showToast('Copy failed — try again.');
         console.warn('[DevX] Clipboard error:', err);
       }
     });
-
     container.appendChild(row);
   });
 }
 
-// ---- Options page link -----------------------------------------------
+// ---- Options page / JQL manage link ----------------------------------
 
 document.getElementById('open-options-btn').addEventListener('click', () => {
+  chrome.runtime.openOptionsPage();
+});
+
+// Navigate to JQL tab in options when "Manage queries" is clicked
+document.getElementById('manage-jql-btn').addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
 });
 
@@ -331,8 +429,13 @@ document.getElementById('open-options-btn').addEventListener('click', () => {
 async function init() {
   initTabs();
   initTagsInput();
-  await loadCurrentTab();
+
+  // Disable screenshot checkbox until capture completes
+  document.getElementById('screenshot-checkbox').disabled = true;
   document.getElementById('save-btn').addEventListener('click', handleSave);
+
+  // Load tab info and screenshot in parallel
+  await Promise.all([loadCurrentTab(), captureScreenshot()]);
 }
 
 init();
